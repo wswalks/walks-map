@@ -272,8 +272,9 @@ fetch('walks-data.geojson')
     walkCluster.addLayers(allMarkers);
     
     statusEl.textContent = `${total} walk markers loaded across ${years.length} yearly layers. Zoom into 'clustered' layers to see walk pins. Select a marker to try its GPX track.`
-  })
 openWalkFromUrl();
+  })
+
 
   .catch(error => {
     console.error(error);
