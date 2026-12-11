@@ -108,6 +108,33 @@ function gpxFileName(walkNumber) {
   return `walk-${paddedNumber}.gpx`;
 }
 
+function openWalkFromUrl() {
+  const params = new URLSearchParams(window.location.search);
+  const walkNumber = Number(params.get('walk'));
+
+  if (!params.has('walk') || !Number.isFinite(walkNumber) || walkNumber < 1) {
+    return;
+  }
+
+  const match = walkMarkers.get(walkNumber);
+
+  if (!match) {
+    statusEl.textContent = `Walk ${walkNumber} was not found in the map data.`;
+    return;
+  }
+
+  const checkbox = yearCheckboxes.get(match.year);
+  const markers = yearLayers.get(match.year);
+
+  if (checkbox && markers && !checkbox.checked) {
+    checkbox.checked = true;
+    walkCluster.addLayers(markers);
+  }
+
+  map.setView(match.marker.getLatLng(), 15);
+  match.marker.fire('click');
+}
+
 function showRoute(feature, marker) {
   const p = feature.properties || {};
   if (p.walkNumber === undefined || p.walkNumber === null || p.walkNumber === '') {
@@ -246,6 +273,8 @@ fetch('walks-data.geojson')
     
     statusEl.textContent = `${total} walk markers loaded across ${years.length} yearly layers. Zoom into 'clustered' layers to see walk pins. Select a marker to try its GPX track.`
   })
+openWalkFromUrl();
+
   .catch(error => {
     console.error(error);
     statusEl.textContent = `Map data could not be loaded: ${error.message}`;
