@@ -132,7 +132,7 @@ function openWalkFromUrl() {
   }
 
   map.setView(match.marker.getLatLng(), 15);
-  match.marker.fire('click');
+showRoute(match.feature, match.marker);
 }
 
 function showRoute(feature, marker) {
@@ -248,7 +248,7 @@ fetch('walks-data.geojson')
         allMarkers.push(marker);
 
         if (Number.isFinite(walkNumber)) {
-          walkMarkers.set(walkNumber, { marker, year });
+          walkMarkers.set(walkNumber, { marker, year, feature });
         }
       });
 
