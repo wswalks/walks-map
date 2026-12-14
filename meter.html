@@ -1,0 +1,290 @@
+﻿<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Meter Readings &amp; Energy Costs</title>
+<meta name="claude:search" content="A weekly meter reading tracker for two gas meters and one electricity meter. Enter readings, store rates, standing charges and VAT, and see the cost of each period in a table. Data is kept in the browser with a backup and restore option. Similar to an energy bill calculator.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Meters">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#eef2f0;--panel:#fff;--ink:#16282b;--mute:#5d6f72;--line:#cfdad7;--gas:#a85a12;--elec:#27579f;--acc:#0e6663;--accink:#fff;--warn:#a52a2a;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101b1d;--panel:#182629;--ink:#e3eeec;--mute:#93a8a9;--line:#2c4144;--gas:#e8a063;--elec:#8db4ef;--acc:#46b3ad;--accink:#0b1a1b;--warn:#ff9a9a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101b1d;--panel:#182629;--ink:#e3eeec;--mute:#93a8a9;--line:#2c4144;--gas:#e8a063;--elec:#8db4ef;--acc:#46b3ad;--accink:#0b1a1b;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1000px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.6rem;font-weight:600;margin:0 0 4px}
+h2{font-size:1.05rem;font-weight:600;margin:0 0 12px}
+.sub{color:var(--mute);margin:0 0 20px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px;margin-bottom:16px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+fieldset{border:1px solid var(--line);border-radius:6px;margin:0;padding:12px}
+legend{font-weight:600;padding:0 6px}
+.g legend{color:var(--gas)}.e legend{color:var(--elec)}
+label{display:block;font-size:.85rem;color:var(--mute);margin-bottom:8px}
+input{display:block;width:100%;margin-top:3px;padding:8px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px}
+input:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button{font:inherit;font-weight:500;padding:8px 14px;border-radius:4px;border:1px solid var(--acc);background:var(--acc);color:var(--accink);cursor:pointer}
+button.sec{background:transparent;color:var(--acc)}
+button.del{padding:3px 8px;font-size:.8rem;background:transparent;color:var(--mute);border-color:var(--line)}
+button.del.arm{color:var(--warn);border-color:var(--warn)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+#msg{min-height:1.4em;color:var(--mute);margin:8px 0 0;font-size:.9rem}
+#msg.bad{color:var(--warn)}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:980px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-size:.8rem;font-weight:600;color:var(--mute)}
+th.ge,td.ge{color:var(--gas)}th.el,td.el{color:var(--elec)}
+td.tot{font-weight:600}
+td.u{color:var(--mute);font-size:.9rem}
+.rt input{width:96px;display:inline-block;margin:0;padding:6px}
+.rt th,.rt td{text-align:left}
+.rt{min-width:820px}
+.note{color:var(--mute);font-size:.85rem;margin:10px 0 0}
+.empty{color:var(--mute);padding:12px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Meter readings &amp; energy costs</h1>
+<p class="sub">Enter a reading each week. Each row shows the cost since the previous reading.</p>
+
+<section>
+<h2>Rates</h2>
+<p class="sub">Each set of rates applies from its start date. When prices change, add a new set; readings taken earlier keep the rates that applied at the time.</p>
+<div class="wrap"><table class="rt">
+<thead><tr><th>Start date</th><th class="ge">Gas p/kWh</th><th class="ge">Gas standing p/day</th><th class="ge">Gas VAT %</th><th class="el">Electric p/kWh</th><th class="el">Electric standing p/day</th><th class="el">Electric VAT %</th><th></th></tr></thead>
+<tbody id="rates"></tbody>
+</table></div>
+<div class="row"><button id="addRate" class="sec">Add new rates</button></div>
+<p class="note">The gas standing charge is shared equally between the two gas meters. A reading uses the rates in force on the reading date; dates before the first start date use the first set.</p>
+</section>
+
+<section>
+<h2>Add a reading</h2>
+<div class="grid">
+<label>Date<input id="rDate" type="date"></label>
+<label>Electric meter<input id="rE" type="number" step="any" min="0"></label>
+<label>Gas meter 1<input id="rG1" type="number" step="any" min="0"></label>
+<label>Gas meter 2<input id="rG2" type="number" step="any" min="0"></label>
+</div>
+<div class="row"><button id="add">Save reading</button></div>
+<p id="msg" role="status"></p>
+</section>
+
+<section>
+<h2>Costs</h2>
+<div class="wrap"><table>
+<thead><tr><th>Date</th><th class="el">Electric reading</th><th class="el">Electric cost</th><th class="el">Electric units</th><th class="ge">Gas meter 1 reading</th><th class="ge">Gas meter 1 cost</th><th class="ge">Gas 1 units</th><th class="ge">Gas meter 2 reading</th><th class="ge">Gas meter 2 cost</th><th class="ge">Gas 2 units</th><th>Total</th><th></th></tr></thead>
+<tbody id="rows"></tbody>
+</table></div>
+<div id="empty" class="empty">No readings yet. The first reading sets the starting point; costs appear from the second.</div>
+</section>
+
+<section>
+<h2>Backup</h2>
+<p class="sub" style="margin-bottom:0">Your data is saved in this browser automatically. Save a backup copy here, or download a backup file, and restore it if the live data is changed or lost.</p>
+<div class="row"><button id="bk">Save backup</button><button id="rs" class="sec">Restore from backup</button><button id="dl">Download backup file</button><button id="ld" class="sec">Load backup file</button><input id="lf" type="file" accept=".json,application/json" hidden></div>
+<p id="bkInfo" class="sub" style="margin:8px 0 0;font-size:.9rem"></p>
+</section>
+<section>
+<h2>Move data between browsers</h2>
+<p class="sub">Safari and a Home Screen shortcut keep separate storage. Use Export in one, copy the text, then paste it here in the other and press Import.</p>
+<textarea id="xfer" rows="5" style="width:100%;font:inherit;font-size:.8rem;padding:8px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px" aria-label="Data for export or import"></textarea>
+<div class="row"><button id="ex">Export</button><button id="im" class="sec">Import</button></div>
+<p id="xmsg" class="note" role="status"></p>
+</section>
+</main>
+
+<script>
+(function(){
+var KEY='meterTracker.data.v1', BK='meterTracker.backup.v1';
+var todayStr=function(){return new Date().toISOString().slice(0,10)};
+var state={rates:[{id:1,from:todayStr(),gas:{rate:0,stand:0,vat:5},elec:{rate:0,stand:0,vat:5}}],readings:[]};
+var $=function(i){return document.getElementById(i)};
+
+function load(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(e){return null}}
+function store(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
+function say(t,bad){var m=$('msg');m.textContent=t;m.className=bad?'bad':''}
+
+function adopt(d){
+  if(!d||!Array.isArray(d.readings))return false;
+  if(!Array.isArray(d.rates)){
+    if(!d.settings)return false;
+    var first=d.readings.map(function(r){return r.date}).sort()[0]||todayStr();
+    d.rates=[{id:1,from:first,gas:d.settings.gas,elec:d.settings.elec}];
+  }
+  if(!d.rates.length)return false;
+  delete d.settings;
+  state=d;return true;
+}
+function saveLive(){state.updatedAt=Date.now();if(!store(KEY,state))say('Could not save to this browser\u2019s storage.',true)}
+
+function sortedRates(){return state.rates.slice().sort(function(a,b){return a.from<b.from?-1:a.from>b.from?1:0})}
+function rateFor(date){
+  var rs=sortedRates(),pick=rs[0];
+  rs.forEach(function(r){if(r.from<=date)pick=r});
+  return pick;
+}
+
+var FIELDS=['gas.rate','gas.stand','gas.vat','elec.rate','elec.stand','elec.vat'];
+function renderRates(){
+  var rs=sortedRates();
+  $('rates').innerHTML=rs.map(function(r){
+    var h='<tr><td><input type="date" data-id="'+r.id+'" data-f="from" value="'+r.from+'"></td>';
+    FIELDS.forEach(function(f){var p=f.split('.');h+='<td><input type="number" step="any" min="0" data-id="'+r.id+'" data-f="'+f+'" value="'+r[p[0]][p[1]]+'"></td>'});
+    h+='<td>'+(rs.length>1?'<button class="del" data-rid="'+r.id+'">Delete</button>':'')+'</td></tr>';
+    return h;
+  }).join('');
+}
+$('rates').addEventListener('change',function(e){
+  var el=e.target,id=el.getAttribute('data-id');if(!id)return;
+  var r=state.rates.filter(function(x){return String(x.id)===id})[0];if(!r)return;
+  var f=el.getAttribute('data-f');
+  if(f==='from'){
+    if(!el.value){el.value=r.from;return}
+    r.from=el.value;saveLive();renderRates();render();return;
+  }
+  var p=f.split('.'),v=parseFloat(el.value);
+  r[p[0]][p[1]]=isNaN(v)?0:v;
+  saveLive();render();
+});
+$('rates').addEventListener('click',function(e){
+  var b=e.target.closest('button.del');if(!b)return;
+  if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Confirm delete';return}
+  state.rates=state.rates.filter(function(r){return String(r.id)!==b.getAttribute('data-rid')});
+  saveLive();renderRates();render();say('Rate set deleted.');
+});
+$('addRate').addEventListener('click',function(){
+  var rs=sortedRates(),last=rs[rs.length-1],d=todayStr();
+  if(rs.some(function(r){return r.from===d})){say('There is already a set of rates starting today. Change its start date or edit it.',true);return}
+  state.rates.push({id:Date.now(),from:d,gas:JSON.parse(JSON.stringify(last.gas)),elec:JSON.parse(JSON.stringify(last.elec))});
+  saveLive();renderRates();render();
+  say('New rates added from today. Set the start date and prices.');
+});
+
+function days(a,b){
+  var p=function(s){var x=s.split('-');return Date.UTC(+x[0],+x[1]-1,+x[2])};
+  return Math.max(0,Math.round((p(b)-p(a))/86400000));
+}
+function gasCost(units,d,s){
+  var kwh=units*1.02264*38.0/3.6;
+  var cost=kwh*s.rate/100;
+  var stand=s.stand*d/100/2;
+  return (cost+stand)*(1+s.vat/100);
+}
+function elecCost(units,d,s){
+  var cost=units*s.rate/100;
+  var stand=s.stand*d/100;
+  return (cost+stand)*(1+s.vat/100);
+}
+var gbp=function(v){return '\u00a3'+v.toFixed(2)};
+var fmtDate=function(s){var x=s.split('-');return x[2]+'/'+x[1]+'/'+x[0]};
+var fmtU=function(v){return String(Math.round(v*100)/100)};
+
+function render(){
+  var rs=state.readings.slice().sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0});
+  var out=[];
+  for(var i=0;i<rs.length;i++){
+    var r=rs[i],p=i>0?rs[i-1]:null,ec=null,g1=null,g2=null,tot=null,eu=null,u1=null,u2=null;
+    if(p){
+      var d=days(p.date,r.date),R=rateFor(r.date);
+      eu=r.elec-p.elec;u1=r.gas1-p.gas1;u2=r.gas2-p.gas2;
+      ec=elecCost(eu,d,R.elec);
+      g1=gasCost(u1,d,R.gas);
+      g2=gasCost(u2,d,R.gas);
+      tot=ec+g1+g2;
+    }
+    var c=function(v){return v===null?'\u2014':gbp(v)};
+    var u=function(v){return v===null?'\u2014':fmtU(v)};
+    out.push('<tr><td>'+fmtDate(r.date)+'</td><td class="el">'+r.elec+'</td><td class="el">'+c(ec)+'</td><td class="el u">'+u(eu)+'</td><td class="ge">'+r.gas1+'</td><td class="ge">'+c(g1)+'</td><td class="ge u">'+u(u1)+'</td><td class="ge">'+r.gas2+'</td><td class="ge">'+c(g2)+'</td><td class="ge u">'+u(u2)+'</td><td class="tot">'+c(tot)+'</td><td><button class="del" data-id="'+r.id+'">Delete</button></td></tr>');
+  }
+  $('rows').innerHTML=out.reverse().join('');
+  $('empty').style.display=rs.length?'none':'block';
+}
+
+$('rows').addEventListener('click',function(e){
+  var b=e.target.closest('button.del');if(!b)return;
+  if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Confirm delete';return}
+  state.readings=state.readings.filter(function(r){return String(r.id)!==b.getAttribute('data-id')});
+  saveLive();render();say('Reading deleted.');
+});
+
+$('add').addEventListener('click',function(){
+  var date=$('rDate').value,e=parseFloat($('rE').value),a=parseFloat($('rG1').value),b=parseFloat($('rG2').value);
+  if(!date||isNaN(e)||isNaN(a)||isNaN(b)){say('Enter a date and all three meter readings.',true);return}
+  var rs=state.readings.slice().sort(function(x,y){return x.date<y.date?-1:1});
+  var prev=null;rs.forEach(function(r){if(r.date<=date)prev=r});
+  if(prev&&(e<prev.elec||a<prev.gas1||b<prev.gas2)){say('A reading is lower than the previous one on '+fmtDate(prev.date)+'. Check the numbers and try again.',true);return}
+  state.readings.push({id:Date.now(),date:date,elec:e,gas1:a,gas2:b});
+  saveLive();render();
+  $('rE').value=$('rG1').value=$('rG2').value='';
+  say('Reading saved.');
+});
+
+function bkInfo(){
+  var b=load(BK);
+  $('bkInfo').textContent=b&&b.savedAt?'Last backup: '+new Date(b.savedAt).toLocaleString('en-GB')+' ('+b.data.readings.length+' readings).':'No backup saved yet.';
+}
+$('bk').addEventListener('click',function(){
+  if(store(BK,{savedAt:Date.now(),data:state})){say('Backup saved.')}else{say('Could not save the backup.',true)}
+  bkInfo();
+});
+var armed=false;
+$('rs').addEventListener('click',function(){
+  var b=load(BK);
+  if(!b||!b.data){say('There is no backup to restore.',true);return}
+  if(!armed){armed=true;$('rs').textContent='Confirm: replace current data';say('Restoring replaces your current readings and rates.');return}
+  armed=false;$('rs').textContent='Restore from backup';
+  if(adopt(b.data)){saveLive();renderRates();render();say('Backup restored.')}else{say('The backup could not be read.',true)}
+});
+
+$('ex').addEventListener('click',function(){
+  var t=$('xfer');t.value=JSON.stringify(state);t.focus();t.select();
+  $('xmsg').textContent='Copy all of this text, then paste it into the Import box in the other browser.';
+});
+var imArmed=false;
+$('im').addEventListener('click',function(){
+  var d;
+  try{d=JSON.parse($('xfer').value)}catch(e){d=null}
+  if(!d||!Array.isArray(d.readings)){$('xmsg').textContent='Paste exported data into the box first.';return}
+  if(!imArmed){imArmed=true;$('im').textContent='Confirm: replace current data';$('xmsg').textContent='Importing replaces your current readings and rates.';return}
+  imArmed=false;$('im').textContent='Import';
+  if(adopt(d)){saveLive();renderRates();render();$('xmsg').textContent='Data imported.'}else{$('xmsg').textContent='That data could not be read.'}
+});
+
+
+$('dl').addEventListener('click',function(){
+  try{
+    var blob=new Blob([JSON.stringify(state,null,1)],{type:'application/json'});
+    var a=document.createElement('a');a.href=URL.createObjectURL(blob);
+    a.download='meter-data-'+new Date().toISOString().slice(0,10)+'.json';
+    document.body.appendChild(a);a.click();a.remove();
+    say('Backup file downloaded. On iPad it goes to your Downloads folder in Files.');
+  }catch(e){say('Could not create the file. Use Export below instead.',true)}
+});
+$('ld').addEventListener('click',function(){$('lf').click()});
+$('lf').addEventListener('change',function(){
+  var f=this.files[0];if(!f)return;
+  var rd=new FileReader();
+  rd.onload=function(){
+    var d=null;try{d=JSON.parse(rd.result)}catch(e){}
+    if(d&&adopt(d)){saveLive();renderRates();render();say('Backup file loaded.')}else{say('That file could not be read.',true)}
+    $('lf').value='';
+  };
+  rd.readAsText(f);
+});
+
+var saved=load(KEY);
+if(saved)adopt(saved);
+renderRates();render();bkInfo();
+$('rDate').value=new Date().toISOString().slice(0,10);
+})();
+</script>
+</body>
+</html>
