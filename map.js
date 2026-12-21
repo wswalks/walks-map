@@ -137,17 +137,14 @@ function openWalkFromUrl() {
 
 function openWalkPopup(feature, marker) {
   const p = feature.properties || {};
-  // When the route view zooms out, the marker can end up hidden inside a
-  // cluster, and a popup attached to it would close straight away. In that
-  // case open a free-standing popup at the same position instead.
-  if (walkCluster.getVisibleParent(marker) === marker) {
-    marker.openPopup();
-  } else {
-    L.popup({ maxWidth: 300 })
-      .setLatLng(marker.getLatLng())
-      .setContent(popupHtml(p))
-      .openOn(map);
-  }
+  // Use a free-standing popup rather than one attached to the marker. The
+  // cluster group removes and re-adds markers while it re-clusters after a
+  // zoom, and that closes any popup attached to the marker (the popup
+  // appeared, then vanished). A free-standing popup is not affected.
+  L.popup({ maxWidth: 300, offset: [0, -14] })
+    .setLatLng(marker.getLatLng())
+    .setContent(popupHtml(p))
+    .openOn(map);
 }
 
 function showRoute(feature, marker) {
