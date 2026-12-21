@@ -131,8 +131,23 @@ function openWalkFromUrl() {
     walkCluster.addLayers(markers);
   }
 
-  map.setView(match.marker.getLatLng(), 15);
-showRoute(match.feature, match.marker);
+  map.setView(match.marker.getLatLng(), 15, { animate: false });
+  showRoute(match.feature, match.marker);
+}
+
+function openWalkPopup(feature, marker) {
+  const p = feature.properties || {};
+  // When the route view zooms out, the marker can end up hidden inside a
+  // cluster, and a popup attached to it would close straight away. In that
+  // case open a free-standing popup at the same position instead.
+  if (walkCluster.getVisibleParent(marker) === marker) {
+    marker.openPopup();
+  } else {
+    L.popup({ maxWidth: 300 })
+      .setLatLng(marker.getLatLng())
+      .setContent(popupHtml(p))
+      .openOn(map);
+  }
 }
 
 function showRoute(feature, marker) {
@@ -169,11 +184,12 @@ function showRoute(feature, marker) {
       animate: false
     });
     statusEl.textContent = `Showing GPX route: ${p.name}`;
-    marker.openPopup();
+    openWalkPopup(feature, marker);
   });
   route.on('error', () => {
     if (requestId !== routeRequest) return;
     statusEl.textContent = `No GPX file found for ${p.name} yet. The walk marker and its links are still available.`;
+    openWalkPopup(feature, marker);
   });
 }
 
@@ -202,7 +218,9 @@ fetch('walks-data.geojson')
     const availableGpxNumbers = await findAvailableGpxFiles(data.features);
     allWalksBounds = L.geoJSON(data).getBounds();
     if (allWalksBounds.isValid()) {
-      map.fitBounds(allWalksBounds, { padding: [28, 28], maxZoom: 11 });
+      // No animation here: a zoom animation still running would make the
+      // map ignore the ?walk= zoom requested straight afterwards.
+      map.fitBounds(allWalksBounds, { padding: [28, 28], maxZoom: 11, animate: false });
     }
 
     const years = [...new Set(data.features.map(f => String(f.properties.year)))].sort();
