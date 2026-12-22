@@ -132,7 +132,8 @@ function openWalkFromUrl() {
   }
 
   map.setView(match.marker.getLatLng(), 15, { animate: false });
-  showRoute(match.feature, match.marker);
+  // Arriving from a walk page: zoom and draw the route, but no popup.
+  showRoute(match.feature, match.marker, { popup: false });
 }
 
 function openWalkPopup(feature, marker) {
@@ -147,7 +148,8 @@ function openWalkPopup(feature, marker) {
     .openOn(map);
 }
 
-function showRoute(feature, marker) {
+function showRoute(feature, marker, options) {
+  const showPopup = !(options && options.popup === false);
   const p = feature.properties || {};
   if (p.walkNumber === undefined || p.walkNumber === null || p.walkNumber === '') {
     statusEl.textContent = 'This marker has no walk number to match to a GPX file.';
@@ -181,7 +183,7 @@ function showRoute(feature, marker) {
       animate: false
     });
     statusEl.textContent = `Showing GPX route: ${p.name}`;
-    openWalkPopup(feature, marker);
+    if (showPopup) openWalkPopup(feature, marker);
   });
   route.on('error', () => {
     if (requestId !== routeRequest) return;
