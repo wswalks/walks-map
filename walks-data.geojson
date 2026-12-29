@@ -5122,6 +5122,32 @@
         "difficulty": "Eaiest",
         "photo": ""
       }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -4.285202,
+          55.512106
+        ]
+      },
+      "properties": {
+        "name": "Catrine Voes, Glenlogan, River Ayr, Sorn and back....",
+        "description": "A mixture of country lanes, rough tracks and riverside paths",
+        "walkNumber": 186.6,
+        "year": "2026",
+        "walkPage": "Walk 186.6 Catrine Voes",
+        "outdooractive": "",
+        "distance": "6.5",
+        "time": "2.45",
+        "ascent": "413",
+        "descent": "413",
+        "date": "30/12/26",
+        "rating": "Moderate",
+        "difficulty": "86",
+        "photo": ""
+      }
     }
   ]
 }
